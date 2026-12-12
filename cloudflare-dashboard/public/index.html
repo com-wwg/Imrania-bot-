@@ -1,0 +1,1205 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Immmhenz Bot — Multi-Platform Automation & AI Engine</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            brand: {
+              400: '#34d399',
+              500: '#10b981',
+              600: '#059669',
+            },
+            cyber: {
+              900: '#070b14',
+              800: '#0d1424',
+              700: '#151f36',
+              600: '#1e2c4a',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #070b14;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #1e2c4a;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #10b981;
+    }
+    .glass-panel {
+      background: rgba(13, 20, 36, 0.78);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .chat-bg {
+      background-color: #090e1a;
+      background-image: radial-gradient(rgba(16, 185, 129, 0.08) 1px, transparent 1px);
+      background-size: 20px 20px;
+    }
+  </style>
+</head>
+<body class="bg-cyber-900 text-slate-100 font-sans antialiased selection:bg-emerald-500/30 selection:text-emerald-300 min-h-screen flex flex-col">
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- Top Navigation Bar -->
+  <header class="sticky top-0 z-40 glass-panel border-b border-slate-800/80 px-4 sm:px-6 py-3.5">
+    <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-4">
+      <!-- Brand Logo -->
+      <div class="flex items-center gap-3">
+        <div class="relative flex items-center justify-center w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-400 to-teal-600 text-slate-950 font-extrabold text-lg shadow-lg shadow-emerald-500/20">
+          <i data-lucide="bot" class="w-6 h-6"></i>
+          <span id="header-status-dot" class="absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 rounded-full bg-emerald-400 border-2 border-cyber-900 transition-colors"></span>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-lg sm:text-xl font-bold tracking-tight text-white">Immmhenz <span class="text-emerald-400">Bot</span></h1>
+            <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-mono font-medium bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">v4.2.0-MD</span>
+          </div>
+          <p class="text-xs text-slate-400">Real WhatsApp Auto-Reply Dashboard</p>
+        </div>
+      </div>
+
+      <!-- Global Owner Presence Switcher & Quick Stats -->
+      <div class="flex items-center gap-3 sm:gap-4">
+        <!-- Presence Toggle Pill -->
+        <div class="flex items-center gap-2 bg-cyber-800/90 border border-slate-700/70 rounded-2xl p-1.5 shadow-inner">
+          <button id="btn-status-online" onclick="setOwnerStatus('online')" class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition-all bg-emerald-500 text-slate-950 shadow-md shadow-emerald-500/20">
+            <span class="w-2 h-2 rounded-full bg-slate-950 animate-pulse"></span>
+            Owner Online
+          </button>
+          <button id="btn-status-offline" onclick="setOwnerStatus('offline')" class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition-all text-slate-400 hover:text-white">
+            <span class="w-2 h-2 rounded-full bg-amber-400"></span>
+            Offline Auto-Reply
+          </button>
+        </div>
+
+        <!-- Mobile/Tablet Section Navigation -->
+        <div class="hidden md:flex items-center gap-2 text-xs font-mono text-slate-400 bg-cyber-800/60 px-3 py-2 rounded-xl border border-slate-800">
+          <i data-lucide="cpu" class="w-4 h-4 text-emerald-400"></i>
+          <span>UPTIME: <strong id="uptime-counter" class="text-slate-200">00:00:00</strong></span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6">
+
+    <!-- Status Banner when Offline Mode is Active -->
+    <div id="offline-alert-banner" class="hidden rounded-2xl bg-gradient-to-r from-amber-500/15 via-orange-500/10 to-cyber-800 border border-amber-500/30 p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 transition-all">
+      <div class="flex items-start sm:items-center gap-3">
+        <div class="p-2.5 rounded-xl bg-amber-500/20 text-amber-400 shrink-0">
+          <i data-lucide="moon" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h2 class="text-sm font-bold text-amber-300">Offline Auto-Reply Shield is ACTIVE</h2>
+            <span class="px-2 py-0.5 text-[10px] font-mono uppercase rounded-md bg-amber-500/20 text-amber-300 border border-amber-500/30" id="banner-mode-badge">Hybrid AI + Away Note</span>
+          </div>
+          <p class="text-xs text-slate-300 mt-0.5">Immmhenz is automatically intercepting incoming messages, replying on your behalf, and logging them to your Offline Inbox.</p>
+        </div>
+      </div>
+      <button onclick="setOwnerStatus('online')" class="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold text-xs transition shrink-0">
+        Go Back Online
+      </button>
+    </div>
+
+    <!-- Top KPI Cards -->
+    <section class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+      <div class="glass-panel rounded-2xl p-4 flex items-center justify-between">
+        <div>
+          <p class="text-xs text-slate-400 font-medium">Session Status</p>
+          <p id="kpi-session-state" class="text-base sm:text-lg font-bold text-emerald-400 mt-1">Not connected</p>
+          <p class="text-[11px] text-slate-500 mt-0.5 font-mono">Waiting for WhatsApp link</p>
+        </div>
+        <div class="w-10 h-10 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400">
+          <i data-lucide="wifi" class="w-5 h-5"></i>
+        </div>
+      </div>
+
+      <div class="glass-panel rounded-2xl p-4 flex items-center justify-between">
+        <div>
+          <p class="text-xs text-slate-400 font-medium">Live Components</p>
+          <p id="kpi-active-plugins" class="text-base sm:text-lg font-bold text-white mt-1">WhatsApp + Gemini (optional)</p>
+          <p class="text-[11px] text-slate-500 mt-0.5">Gemini replies require your API key</p>
+        </div>
+        <div class="w-10 h-10 rounded-xl bg-sky-500/10 border border-sky-500/20 flex items-center justify-center text-sky-400">
+          <i data-lucide="blocks" class="w-5 h-5"></i>
+        </div>
+      </div>
+
+      <div class="glass-panel rounded-2xl p-4 flex items-center justify-between">
+        <div>
+          <p class="text-xs text-slate-400 font-medium">Auto-Replies Sent</p>
+          <p id="kpi-autoreply-count" class="text-base sm:text-lg font-bold text-amber-400 mt-1">0</p>
+          <p class="text-[11px] text-slate-500 mt-0.5">While owner offline</p>
+        </div>
+        <div class="w-10 h-10 rounded-xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-400">
+          <i data-lucide="message-square-reply" class="w-5 h-5"></i>
+        </div>
+      </div>
+
+      <div class="glass-panel rounded-2xl p-4 flex items-center justify-between">
+        <div>
+          <p class="text-xs text-slate-400 font-medium">Missed Inbox</p>
+          <p id="kpi-missed-count" class="text-base sm:text-lg font-bold text-purple-400 mt-1">0 Unread</p>
+          <p class="text-[11px] text-slate-500 mt-0.5">Captured offline logs</p>
+        </div>
+        <div class="w-10 h-10 rounded-xl bg-purple-500/10 border border-purple-500/20 flex items-center justify-center text-purple-400">
+          <i data-lucide="inbox" class="w-5 h-5"></i>
+        </div>
+      </div>
+    </section>
+
+    <!-- Main 12-Column Responsive Grid -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+      <!-- LEFT COLUMN (7 cols): Live Bot Simulator & Offline Inbox Tabs -->
+      <div class="lg:col-span-7 flex flex-col gap-6">
+
+        <!-- Interactive Simulator Card -->
+        <div class="glass-panel rounded-2xl overflow-hidden flex flex-col border border-slate-800 shadow-2xl">
+          <!-- Simulator Header -->
+          <div class="bg-cyber-800/95 border-b border-slate-800 px-4 py-3 flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-3">
+              <div class="w-9 h-9 rounded-full bg-gradient-to-tr from-emerald-500 to-cyan-500 flex items-center justify-center text-slate-950 font-bold text-sm shadow">
+                IB
+              </div>
+              <div>
+                <div class="flex items-center gap-2">
+                  <h3 class="text-sm font-bold text-white">Immmhenz Live Sandbox</h3>
+                  <span id="sim-presence-pill" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/15 text-emerald-400 border border-emerald-500/25">
+                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span> Owner Online
+                  </span>
+                </div>
+                <p class="text-[11px] text-slate-400">Test bot commands (<span class="font-mono text-emerald-400">.menu</span>, <span class="font-mono text-emerald-400">.ping</span>, <span class="font-mono text-emerald-400">.vv</span>) or chat in Offline Mode</p>
+              </div>
+            </div>
+
+            <!-- Tabs inside Simulator: Live Chat vs Offline Inbox -->
+            <div class="flex items-center bg-cyber-900 p-1 rounded-xl border border-slate-800">
+              <button id="tab-btn-chat" onclick="switchSimTab('chat')" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-cyber-700 text-white transition">
+                Live Chat
+              </button>
+              <button id="tab-btn-inbox" onclick="switchSimTab('inbox')" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition flex items-center gap-1.5">
+                Offline Inbox
+                <span id="inbox-badge" class="px-1.5 py-0.2 rounded-full text-[10px] bg-purple-500/20 text-purple-300 border border-purple-500/30">0</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- TAB 1: LIVE CHAT STREAM -->
+          <div id="sim-panel-chat" class="flex flex-col">
+            <!-- Simulated Sender Selector Bar -->
+            <div class="bg-cyber-900/80 border-b border-slate-800/80 px-4 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+              <div class="flex items-center gap-2">
+                <span class="text-slate-400">Simulating Sender:</span>
+                <select id="sim-sender-select" class="bg-cyber-800 border border-slate-700 rounded-lg px-2.5 py-1 text-slate-200 text-xs focus:outline-none focus:border-emerald-500">
+                  <option value="Client (+256 772 891022)">Client (+256 772 891022)</option>
+                  <option value="Sarah (VIP Contact)">Sarah (VIP Contact)</option>
+                  <option value="Tech Group (@dev_hub)">Tech Group (@dev_hub)</option>
+                  <option value="Unknown Number (+1 415 890 112)">Unknown Number (+1 415 890 112)</option>
+                </select>
+              </div>
+              <button onclick="clearChat()" class="text-slate-400 hover:text-rose-400 flex items-center gap-1 transition">
+                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Clear Chat
+              </button>
+            </div>
+
+            <!-- Messages Viewport -->
+            <div id="chat-messages" class="chat-bg h-[390px] sm:h-[430px] overflow-y-auto p-4 space-y-3.5 flex flex-col">
+              <!-- Initial Welcome Message -->
+              <div class="flex items-start gap-2.5 max-w-[88%]">
+                <div class="w-7 h-7 rounded-lg bg-emerald-500/20 border border-emerald-500/30 flex items-center justify-center text-emerald-400 shrink-0 mt-0.5">
+                  <i data-lucide="bot" class="w-4 h-4"></i>
+                </div>
+                <div class="bg-cyber-800 border border-slate-700/80 rounded-2xl rounded-tl-sm px-3.5 py-2.5 text-sm text-slate-200 shadow-md">
+                  <div class="flex items-center gap-2 mb-1">
+                    <span class="text-xs font-bold text-emerald-400">Immmhenz System</span>
+                    <span class="text-[10px] font-mono text-slate-500">JUST NOW</span>
+                  </div>
+                  <p class="leading-relaxed">Welcome to <strong class="text-white">Immmhenz Bot v4.2</strong>! Type <code class="px-1.5 py-0.5 rounded bg-cyber-900 text-emerald-400 font-mono text-xs">.menu</code> to explore commands, ask any AI question, or switch the header toggle to <strong class="text-amber-400">Offline Auto-Reply</strong> to test automated away responses.</p>
+                </div>
+              </div>
+            </div>
+
+            <!-- Quick Command Chips -->
+            <div class="bg-cyber-800/70 border-t border-slate-800/80 px-3 py-2 flex items-center gap-2 overflow-x-auto">
+              <span class="text-[11px] font-mono text-slate-500 shrink-0">Quick Test:</span>
+              <button onclick="sendQuickPrompt('.menu')" class="shrink-0 px-2.5 py-1 rounded-lg bg-cyber-900 hover:bg-cyber-700 border border-slate-700 text-xs font-mono text-emerald-400 transition">.menu</button>
+              <button onclick="sendQuickPrompt('.ping')" class="shrink-0 px-2.5 py-1 rounded-lg bg-cyber-900 hover:bg-cyber-700 border border-slate-700 text-xs font-mono text-sky-400 transition">.ping</button>
+              <button onclick="sendQuickPrompt('Hey! Are you available for a quick call right now?')" class="shrink-0 px-2.5 py-1 rounded-lg bg-cyber-900 hover:bg-cyber-700 border border-slate-700 text-xs text-amber-300 transition">"Are you available?"</button>
+              <button onclick="sendQuickPrompt('.ai Summarize how Immmhenz protects missed chats')" class="shrink-0 px-2.5 py-1 rounded-lg bg-cyber-900 hover:bg-cyber-700 border border-slate-700 text-xs font-mono text-purple-300 transition">.ai info</button>
+              <button onclick="sendQuickPrompt('.pair 256700123456')" class="shrink-0 px-2.5 py-1 rounded-lg bg-cyber-900 hover:bg-cyber-700 border border-slate-700 text-xs font-mono text-teal-300 transition">.pair</button>
+            </div>
+
+            <!-- Chat Input Form -->
+            <form id="chat-form" onsubmit="handleChatSubmit(event)" class="bg-cyber-800 border-t border-slate-800 p-3 flex items-center gap-2.5">
+              <input
+                id="chat-input"
+                type="text"
+                autocomplete="off"
+                placeholder="Send a message or bot command (e.g., .menu, Hello)..."
+                class="flex-1 bg-cyber-900 border border-slate-700/90 focus:border-emerald-500 rounded-xl px-4 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none transition"
+              />
+              <button
+                type="submit"
+                id="chat-send-btn"
+                class="px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 active:scale-95 text-slate-950 font-semibold text-sm flex items-center gap-1.5 transition shadow-lg shadow-emerald-500/20"
+              >
+                <span>Send</span>
+                <i data-lucide="send" class="w-4 h-4"></i>
+              </button>
+            </form>
+          </div>
+
+          <!-- TAB 2: OFFLINE MISSED MESSAGES INBOX -->
+          <div id="sim-panel-inbox" class="hidden flex-col h-[515px]">
+            <div class="bg-cyber-900/80 border-b border-slate-800 px-4 py-2.5 flex items-center justify-between">
+              <p class="text-xs text-slate-400">Messages received & auto-replied while <span class="text-amber-400 font-semibold">Owner Offline</span> was enabled.</p>
+              <button onclick="clearOfflineInbox()" class="text-xs text-slate-400 hover:text-rose-400 flex items-center gap-1 transition">
+                <i data-lucide="trash" class="w-3.5 h-3.5"></i> Clear Logs
+              </button>
+            </div>
+            <div id="offline-inbox-list" class="flex-1 overflow-y-auto p-4 space-y-3 chat-bg">
+              <div class="h-full flex flex-col items-center justify-center text-center p-6 text-slate-500">
+                <i data-lucide="inbox" class="w-10 h-10 mb-2 opacity-40"></i>
+                <p class="text-sm font-medium text-slate-400">No offline messages captured yet</p>
+                <p class="text-xs max-w-xs mt-1">Switch your status to <strong class="text-amber-400">Offline Auto-Reply</strong> and send a message in Live Chat to see Immmhenz handle it automatically.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Live Terminal / System Activity Logs -->
+        <div class="glass-panel rounded-2xl overflow-hidden border border-slate-800">
+          <div class="bg-cyber-800/90 border-b border-slate-800 px-4 py-2.5 flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <i data-lucide="terminal" class="w-4 h-4 text-emerald-400"></i>
+              <h3 class="text-xs font-mono font-bold uppercase tracking-wider text-slate-300">Immmhenz Runtime Console</h3>
+            </div>
+            <span class="text-[11px] font-mono text-emerald-400 flex items-center gap-1.5">
+              <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span> LISTENING
+            </span>
+          </div>
+          <div id="system-logs" class="bg-slate-950/90 p-3.5 h-40 overflow-y-auto font-mono text-xs space-y-1.5 text-slate-300">
+            <div class="text-slate-500">[BOOT] Initializing Immmhenz-MD Multi-Platform Core...</div>
+            <div class="text-emerald-400">[AUTH] Dashboard loaded. Waiting for WhatsApp connection.</div>
+            <div class="text-sky-400">[PLUGIN] Loaded 6 core modules: AutoStatus, AntiDelete, MediaDL, GeminiAI, GroupGuard, OfflineShield.</div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- RIGHT COLUMN (5 cols): Offline Auto-Reply Config, Pair Code Generator, Plugins -->
+      <div class="lg:col-span-5 flex flex-col gap-6">
+
+        <!-- 1. DEDICATED OFFLINE AUTO-REPLY CONFIGURATION PANEL -->
+        <div class="glass-panel rounded-2xl p-5 border border-slate-800 space-y-4">
+          <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+            <div class="flex items-center gap-2.5">
+              <div class="w-9 h-9 rounded-xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-amber-400">
+                <i data-lucide="shield-alert" class="w-5 h-5"></i>
+              </div>
+              <div>
+                <h3 class="text-sm font-bold text-white">Offline Auto-Reply Engine</h3>
+                <p class="text-[11px] text-slate-400">Automated away responder & AI secretary</p>
+              </div>
+            </div>
+            <!-- Quick Switch inside panel -->
+            <label class="relative inline-flex items-center cursor-pointer">
+              <input type="checkbox" id="offline-switch-checkbox" class="sr-only peer" onchange="toggleOfflineCheckbox(this.checked)">
+              <div class="w-11 h-6 bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-amber-500"></div>
+            </label>
+          </div>
+
+          <!-- Response Strategy Mode -->
+          <div>
+            <label class="block text-xs font-semibold text-slate-300 mb-1.5">Auto-Reply Intelligence Mode</label>
+            <div class="grid grid-cols-3 gap-2">
+              <button type="button" onclick="setReplyMode('hybrid')" id="mode-btn-hybrid" class="px-2.5 py-2 rounded-xl border text-xs font-semibold transition text-center bg-amber-500/15 border-amber-500/40 text-amber-300">
+                Smart AI + Away
+              </button>
+              <button type="button" onclick="setReplyMode('ai_only')" id="mode-btn-ai_only" class="px-2.5 py-2 rounded-xl border text-xs font-semibold transition text-center bg-cyber-900 border-slate-700 text-slate-400 hover:text-white">
+                AI Secretary Only
+              </button>
+              <button type="button" onclick="setReplyMode('template')" id="mode-btn-template" class="px-2.5 py-2 rounded-xl border text-xs font-semibold transition text-center bg-cyber-900 border-slate-700 text-slate-400 hover:text-white">
+                Static Template
+              </button>
+            </div>
+          </div>
+
+          <!-- Away Reason & Estimated Return Time -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label for="away-reason" class="block text-xs font-medium text-slate-400 mb-1">Away Reason</label>
+              <select id="away-reason" onchange="updateOfflineConfig()" class="w-full bg-cyber-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-500">
+                <option value="In a deep work / coding session">Deep Work / Coding</option>
+                <option value="Sleeping / Resting (Do Not Disturb)">Sleeping / Resting</option>
+                <option value="In an important meeting">In a Meeting</option>
+                <option value="Traveling / Low network area">Traveling / Low Signal</option>
+                <option value="Taking a short personal break">Personal Break</option>
+              </select>
+            </div>
+            <div>
+              <label for="return-time" class="block text-xs font-medium text-slate-400 mb-1">Estimated Return</label>
+              <input
+                id="return-time"
+                type="text"
+                value="Today at 6:00 PM"
+                oninput="updateOfflineConfig()"
+                class="w-full bg-cyber-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-500"
+              />
+            </div>
+          </div>
+
+          <!-- Custom Away Message -->
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <label for="away-message" class="text-xs font-medium text-slate-400">Custom Away Message Template</label>
+              <span class="text-[10px] font-mono text-slate-500">Supports {reason}, {return}</span>
+            </div>
+            <textarea
+              id="away-message"
+              rows="3"
+              oninput="updateOfflineConfig()"
+              class="w-full bg-cyber-900 border border-slate-700 rounded-xl p-3 text-xs text-slate-200 leading-relaxed focus:outline-none focus:border-amber-500"
+            >Hello! I'm currently offline ({reason}). Immmhenz Bot has logged your message and I will get back to you around {return}.</textarea>
+          </div>
+
+          <!-- Anti-Spam Cooldown & Save -->
+          <div class="flex items-center justify-between pt-1">
+            <label class="flex items-center gap-2 text-xs text-slate-400 cursor-pointer">
+              <input id="cooldown-toggle" type="checkbox" checked class="rounded bg-cyber-900 border-slate-700 text-amber-500 focus:ring-0" />
+              <span>Prevent duplicate spam replies</span>
+            </label>
+            <button type="button" onclick="saveOfflinePreset()" class="px-3.5 py-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/40 text-amber-300 font-semibold text-xs transition">
+              Save Preset
+            </button>
+          </div>
+        </div>
+
+        <!-- 2. SESSION & PAIR CODE GENERATOR (EmmyHenz-style Multi-Device Linking) -->
+        <div class="glass-panel rounded-2xl p-5 border border-slate-800 space-y-4">
+          <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+            <div class="flex items-center gap-2.5">
+              <div class="w-9 h-9 rounded-xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-400">
+                <i data-lucide="key-round" class="w-5 h-5"></i>
+              </div>
+              <div>
+                <h3 class="text-sm font-bold text-white">Pair Code & Session Linker</h3>
+                <p class="text-[11px] text-slate-400">Link WhatsApp MD or Telegram Bot Token</p>
+              </div>
+            </div>
+            <span class="px-2 py-0.5 rounded-md text-[10px] font-mono bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">8-DIGIT PAIR</span>
+          </div>
+
+          <div class="rounded-xl border border-sky-500/20 bg-sky-500/5 p-3 space-y-2">
+            <p class="text-xs font-semibold text-sky-300">Backend connection settings</p>
+            <input id="bot-backend-url" type="url" placeholder="https://your-bot-backend.example.com" class="w-full bg-cyber-900 border border-slate-700 rounded-xl px-3 py-2 text-xs font-mono text-white placeholder-slate-500 focus:outline-none focus:border-sky-500" />
+            <input id="bot-access-token" type="password" placeholder="Backend access token" autocomplete="off" class="w-full bg-cyber-900 border border-slate-700 rounded-xl px-3 py-2 text-xs font-mono text-white placeholder-slate-500 focus:outline-none focus:border-sky-500" />
+            <button type="button" onclick="saveBotBackendSettings()" class="px-3 py-2 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/30 text-sky-300 font-semibold text-xs">Save backend connection</button>
+            <p class="text-[11px] text-slate-400">Enter the public URL and access token from your separately deployed Node.js backend.</p>
+          </div>
+          <div class="flex flex-col sm:flex-row gap-2">
+            <input
+              id="pair-phone-input"
+              type="text"
+              placeholder="e.g. 2567XXXXXXXX"
+              value=""
+              class="flex-1 bg-cyber-900 border border-slate-700 rounded-xl px-3.5 py-2 text-xs font-mono text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500"
+            />
+            <button
+              type="button"
+              onclick="generatePairCode()"
+              class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold text-xs transition shrink-0"
+            >
+              Generate Pair Code
+            </button>
+          </div>
+
+          <!-- Generated Pair Code Display -->
+          <div class="bg-cyber-900/90 border border-slate-800 rounded-xl p-3.5 flex items-center justify-between">
+            <div>
+              <p class="text-[10px] font-mono uppercase text-slate-500">Active Linked Device Code</p>
+              <p id="pair-code-display" class="text-lg sm:text-xl font-mono font-bold tracking-widest text-emerald-400 mt-0.5">Not linked</p>
+            </div>
+            <button
+              type="button"
+              onclick="copyPairCode()"
+              class="px-3 py-2 rounded-xl bg-cyber-800 hover:bg-cyber-700 border border-slate-700 text-xs font-medium text-slate-200 flex items-center gap-1.5 transition"
+            >
+              <i data-lucide="copy" class="w-3.5 h-3.5 text-emerald-400"></i>
+              <span>Copy</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- 3. ACTIVE PLUGINS & AUTOMATION MODULES -->
+        <div class="glass-panel rounded-2xl p-5 border border-slate-800 space-y-3.5">
+          <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+            <div class="flex items-center gap-2">
+              <i data-lucide="sliders" class="w-4 h-4 text-sky-400"></i>
+              <h3 class="text-sm font-bold text-white">Live Bot Components</h3>
+            </div>
+            <span class="text-[11px] font-mono text-slate-400">Real-time Toggle</span>
+          </div>
+
+          <div id="plugins-list" class="space-y-2.5">
+            <!-- Rendered by JS -->
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </main>
+
+  <!-- Footer -->
+  <footer class="border-t border-slate-800/80 py-4 px-6 mt-8 text-center text-xs text-slate-500">
+    <p>Immmhenz Bot Automation Engine &copy; 2026 &bull; Powered by Gemini AI &amp; Multi-Device Bridge</p>
+  </footer>
+
+  <script>
+    // Initialize Lucide Icons
+    lucide.createIcons();
+
+    // ==========================================
+    // APPLICATION STATE
+    // ==========================================
+    const state = {
+      ownerStatus: 'online', // 'online' | 'offline'
+      replyMode: 'hybrid',   // 'hybrid' | 'ai_only' | 'template'
+      awayReason: 'In a deep work / coding session',
+      returnTime: 'Today at 6:00 PM',
+      awayMessage: "Hello! I'm currently offline ({reason}). Immmhenz Bot has logged your message and I will get back to you around {return}.",
+      autoReplyCount: 0,
+      offlineInbox: [],
+      repliedSendersInSession: new Set(),
+      uptimeSeconds: 0,
+      plugins: [
+        { id: 'auto_status', name: 'Auto-Status View & React', desc: 'Not enabled in this real-connection build', enabled: true, badge: 'WA' },
+        { id: 'anti_delete', name: 'Anti-Delete Recover', desc: 'Not enabled in this real-connection build', enabled: true, badge: 'CORE' },
+        { id: 'ai_chat', name: 'Gemini AI Assistant', desc: 'Natural conversations & smart offline secretary', enabled: true, badge: 'AI' },
+        { id: 'media_dl', name: 'All-in-One Downloader', desc: 'Not enabled in this real-connection build', enabled: true, badge: 'MEDIA' },
+        { id: 'group_guard', name: 'Group Anti-Link Guard', desc: 'Not enabled in this real-connection build', enabled: true, badge: 'MOD' },
+        { id: 'always_online', name: 'Ghost / Always-Online', desc: 'WhatsApp connection status is shown above', enabled: true, badge: 'NET' }
+      ]
+    };
+
+    // ==========================================
+    // UTILITY: TOAST NOTIFICATIONS (No alert())
+    // ==========================================
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      const colors = {
+        success: 'bg-cyber-800 border-emerald-500/40 text-emerald-300',
+        warning: 'bg-cyber-800 border-amber-500/40 text-amber-300',
+        info: 'bg-cyber-800 border-sky-500/40 text-sky-300'
+      };
+      toast.className = `pointer-events-auto px-4 py-3 rounded-xl border shadow-xl text-xs font-medium flex items-center gap-2 transition-all duration-300 transform translate-y-2 opacity-0 ${colors[type] || colors.info}`;
+      toast.innerHTML = `<span class="w-2 h-2 rounded-full bg-current"></span><span>${message}</span>`;
+      container.appendChild(toast);
+
+      requestAnimationFrame(() => {
+        toast.classList.remove('translate-y-2', 'opacity-0');
+      });
+
+      setTimeout(() => {
+        toast.classList.add('opacity-0', 'translate-y-2');
+        setTimeout(() => toast.remove(), 300);
+      }, 3200);
+    }
+
+    // ==========================================
+    // UTILITY: RUNTIME LOGS
+    // ==========================================
+    function addLog(tag, message, colorClass = 'text-slate-300') {
+      const logsEl = document.getElementById('system-logs');
+      const now = new Date().toLocaleTimeString([], { hour12: false });
+      const line = document.createElement('div');
+      line.className = colorClass;
+      line.textContent = `[${now}] [${tag}] ${message}`;
+      logsEl.appendChild(line);
+      logsEl.scrollTop = logsEl.scrollHeight;
+    }
+
+    // ==========================================
+    // UPTIME COUNTER
+    // ==========================================
+    setInterval(() => {
+      state.uptimeSeconds++;
+      const hrs = String(Math.floor(state.uptimeSeconds / 3600)).padStart(2, '0');
+      const mins = String(Math.floor((state.uptimeSeconds % 3600) / 60)).padStart(2, '0');
+      const secs = String(state.uptimeSeconds % 60).padStart(2, '0');
+      document.getElementById('uptime-counter').textContent = `${hrs}:${mins}:${secs}`;
+    }, 1000);
+
+    // ==========================================
+    // OWNER PRESENCE & OFFLINE AUTO-REPLY LOGIC
+    // ==========================================
+    function setOwnerStatus(newStatus) {
+      state.ownerStatus = newStatus;
+      state.repliedSendersInSession.clear();
+
+      const btnOnline = document.getElementById('btn-status-online');
+      const btnOffline = document.getElementById('btn-status-offline');
+      const headerDot = document.getElementById('header-status-dot');
+      const banner = document.getElementById('offline-alert-banner');
+      const simPill = document.getElementById('sim-presence-pill');
+      const checkbox = document.getElementById('offline-switch-checkbox');
+
+      if (newStatus === 'offline') {
+        btnOnline.className = 'flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition-all text-slate-400 hover:text-white';
+        btnOffline.className = 'flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition-all bg-amber-500 text-slate-950 shadow-md shadow-amber-500/20';
+        headerDot.className = 'absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 rounded-full bg-amber-400 border-2 border-cyber-900 transition-colors';
+        banner.classList.remove('hidden');
+        checkbox.checked = true;
+
+        simPill.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-500/15 text-amber-400 border border-amber-500/25';
+        simPill.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse"></span> Offline Auto-Reply';
+
+        addLog('PRESENCE', 'Owner switched to OFFLINE. Immmhenz Auto-Reply Shield engaged.', 'text-amber-400');
+        showToast('Offline Auto-Reply Activated!', 'warning');
+      } else {
+        btnOnline.className = 'flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition-all bg-emerald-500 text-slate-950 shadow-md shadow-emerald-500/20';
+        btnOffline.className = 'flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition-all text-slate-400 hover:text-white';
+        headerDot.className = 'absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 rounded-full bg-emerald-400 border-2 border-cyber-900 transition-colors';
+        banner.classList.add('hidden');
+        checkbox.checked = false;
+
+        simPill.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/15 text-emerald-400 border border-emerald-500/25';
+        simPill.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span> Owner Online';
+
+        addLog('PRESENCE', 'Owner is back ONLINE. Standard interactive bot mode active.', 'text-emerald-400');
+        showToast('You are back Online', 'success');
+      }
+    }
+
+    function toggleOfflineCheckbox(isChecked) {
+      setOwnerStatus(isChecked ? 'offline' : 'online');
+    }
+
+    function setReplyMode(mode) {
+      state.replyMode = mode;
+      const modes = ['hybrid', 'ai_only', 'template'];
+      const labels = {
+        hybrid: 'Hybrid AI + Away Note',
+        ai_only: 'AI Secretary Only',
+        template: 'Static Away Template'
+      };
+      modes.forEach(m => {
+        const btn = document.getElementById(`mode-btn-${m}`);
+        if (m === mode) {
+          btn.className = 'px-2.5 py-2 rounded-xl border text-xs font-semibold transition text-center bg-amber-500/15 border-amber-500/40 text-amber-300';
+        } else {
+          btn.className = 'px-2.5 py-2 rounded-xl border text-xs font-semibold transition text-center bg-cyber-900 border-slate-700 text-slate-400 hover:text-white';
+        }
+      });
+      document.getElementById('banner-mode-badge').textContent = labels[mode];
+      addLog('CONFIG', `Offline Auto-Reply strategy set to: ${labels[mode]}`, 'text-amber-300');
+    }
+
+    function updateOfflineConfig() {
+      state.awayReason = document.getElementById('away-reason').value;
+      state.returnTime = document.getElementById('return-time').value || 'soon';
+      state.awayMessage = document.getElementById('away-message').value;
+    }
+
+    function saveOfflinePreset() {
+      updateOfflineConfig();
+      state.repliedSendersInSession.clear();
+      addLog('CONFIG', 'Saved updated Offline Auto-Reply template & return schedule.', 'text-emerald-400');
+      showToast('Offline Auto-Reply settings saved', 'success');
+    }
+
+    function formatAwayTemplate() {
+      return state.awayMessage
+        .replace(/\{reason\}/gi, state.awayReason)
+        .replace(/\{return\}/gi, state.returnTime);
+    }
+
+    // ==========================================
+    // PLUGINS RENDERER
+    // ==========================================
+    function renderPlugins() {
+      const container = document.getElementById('plugins-list');
+      container.innerHTML = '';
+      let activeCount = 0;
+
+      state.plugins.forEach(plugin => {
+        if (plugin.enabled) activeCount++;
+        const item = document.createElement('div');
+        item.className = 'flex items-center justify-between p-2.5 rounded-xl bg-cyber-900/80 border border-slate-800/90 hover:border-slate-700 transition';
+        item.innerHTML = `
+          <div class="pr-3">
+            <div class="flex items-center gap-2">
+              <span class="text-xs font-semibold text-slate-200">${plugin.name}</span>
+              <span class="px-1.5 py-0.2 rounded text-[9px] font-mono bg-slate-800 text-emerald-400 border border-slate-700">${plugin.badge}</span>
+            </div>
+            <p class="text-[11px] text-slate-500 mt-0.5">${plugin.desc}</p>
+          </div>
+          <label class="relative inline-flex items-center cursor-pointer shrink-0">
+            <input type="checkbox" ${plugin.enabled ? 'checked' : ''} onchange="togglePlugin('${plugin.id}')" class="sr-only peer">
+            <div class="w-9 h-5 bg-slate-700 rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-emerald-500"></div>
+          </label>
+        `;
+        container.appendChild(item);
+      });
+
+      document.getElementById('kpi-active-plugins').textContent = `${activeCount} / ${state.plugins.length} Enabled`;
+    }
+
+    function togglePlugin(id) {
+      const plugin = state.plugins.find(p => p.id === id);
+      if (!plugin) return;
+      plugin.enabled = !plugin.enabled;
+      renderPlugins();
+      addLog('PLUGIN', `${plugin.name} ${plugin.enabled ? 'ENABLED' : 'DISABLED'}`, plugin.enabled ? 'text-emerald-400' : 'text-slate-500');
+      showToast(`${plugin.name} ${plugin.enabled ? 'enabled' : 'disabled'}`, 'info');
+    }
+
+    // The original plugin cards were simulator-only. The live build lists only implemented components.
+    document.getElementById('plugins-list').innerHTML =
+      '<div class="rounded-xl bg-cyber-900/80 border border-slate-800 p-3 text-xs text-slate-300 space-y-1">' +
+      '<p class="font-semibold text-emerald-300">WhatsApp Web connection</p><p>Real pairing, inbound direct messages, and offline auto-replies.</p>' +
+      '<p class="font-semibold text-emerald-300 pt-2">Gemini AI (optional)</p><p>Enabled when GEMINI_API_KEY is configured on the server. Otherwise the saved away template is used.</p>' +
+      '<p class="text-amber-300 pt-2">Other original plugin switches were simulator-only and are not active in this build.</p></div>';
+    document.getElementById('kpi-active-plugins').textContent = 'WhatsApp live engine';
+
+    // ==========================================
+    // PAIR CODE GENERATOR
+    // ==========================================
+    function generatePairCode() {
+      const phone = document.getElementById('pair-phone-input').value.trim();
+      if (!phone || phone.length < 7) {
+        showToast('Enter a valid phone number with country code', 'warning');
+        return;
+      }
+      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      let part1 = '';
+      let part2 = '';
+      for (let i = 0; i < 4; i++) {
+        part1 += chars.charAt(Math.floor(Math.random() * chars.length));
+        part2 += chars.charAt(Math.floor(Math.random() * chars.length));
+      }
+      const code = `${part1}-${part2}`;
+      document.getElementById('pair-code-display').textContent = code;
+      addLog('PAIRING', `Generated MD Pair Code [${code}] for +${phone.replace(/\D/g, '')}`, 'text-emerald-400');
+      showToast(`New Pair Code generated: ${code}`, 'success');
+    }
+
+    function copyPairCode() {
+      const code = document.getElementById('pair-code-display').textContent;
+      const tempInput = document.createElement('input');
+      tempInput.value = code;
+      document.body.appendChild(tempInput);
+      tempInput.select();
+      document.execCommand('copy');
+      document.body.removeChild(tempInput);
+      showToast(`Copied ${code} to clipboard`, 'success');
+    }
+
+    // ==========================================
+    // SIMULATOR TABS & OFFLINE INBOX
+    // ==========================================
+    function switchSimTab(tab) {
+      const chatPanel = document.getElementById('sim-panel-chat');
+      const inboxPanel = document.getElementById('sim-panel-inbox');
+      const btnChat = document.getElementById('tab-btn-chat');
+      const btnInbox = document.getElementById('tab-btn-inbox');
+
+      if (tab === 'chat') {
+        chatPanel.classList.remove('hidden');
+        inboxPanel.classList.add('hidden');
+        inboxPanel.classList.remove('flex');
+        btnChat.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-cyber-700 text-white transition';
+        btnInbox.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition flex items-center gap-1.5';
+      } else {
+        chatPanel.classList.add('hidden');
+        inboxPanel.classList.remove('hidden');
+        inboxPanel.classList.add('flex');
+        btnInbox.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-cyber-700 text-white transition flex items-center gap-1.5';
+        btnChat.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition';
+        renderOfflineInbox();
+      }
+    }
+
+    function logToOfflineInbox(sender, incomingMsg, autoReplySent) {
+      state.autoReplyCount++;
+      state.offlineInbox.unshift({
+        id: Date.now(),
+        sender,
+        incomingMsg,
+        autoReplySent,
+        time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+      });
+
+      document.getElementById('kpi-autoreply-count').textContent = state.autoReplyCount;
+      document.getElementById('kpi-missed-count').textContent = `${state.offlineInbox.length} Unread`;
+      document.getElementById('inbox-badge').textContent = state.offlineInbox.length;
+      renderOfflineInbox();
+    }
+
+    function renderOfflineInbox() {
+      const list = document.getElementById('offline-inbox-list');
+      if (state.offlineInbox.length === 0) {
+        list.innerHTML = `
+          <div class="h-full flex flex-col items-center justify-center text-center p-6 text-slate-500">
+            <i data-lucide="inbox" class="w-10 h-10 mb-2 opacity-40"></i>
+            <p class="text-sm font-medium text-slate-400">No offline messages captured yet</p>
+            <p class="text-xs max-w-xs mt-1">Switch your status to <strong class="text-amber-400">Offline Auto-Reply</strong> and send a message in Live Chat to see Immmhenz handle it automatically.</p>
+          </div>
+        `;
+        lucide.createIcons();
+        return;
+      }
+
+      list.innerHTML = state.offlineInbox.map(item => `
+        <div class="bg-cyber-800/95 border border-slate-700/80 rounded-2xl p-3.5 space-y-2 shadow-md">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-amber-300">${escapeHtml(item.sender)}</span>
+            <span class="text-[10px] font-mono text-slate-500">${item.time}</span>
+          </div>
+          <div class="bg-cyber-900/90 rounded-xl p-2.5 text-xs text-slate-200 border border-slate-800">
+            <span class="text-[10px] font-mono text-slate-500 block mb-0.5">INCOMING MESSAGE:</span>
+            ${escapeHtml(item.incomingMsg)}
+          </div>
+          <div class="bg-emerald-500/10 rounded-xl p-2.5 text-xs text-emerald-200 border border-emerald-500/20">
+            <span class="text-[10px] font-mono text-emerald-400 block mb-0.5">IMMMHENZ AUTO-REPLIED:</span>
+            ${escapeHtml(item.autoReplySent)}
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function clearOfflineInbox() {
+      state.offlineInbox = [];
+      document.getElementById('kpi-missed-count').textContent = '0 Unread';
+      document.getElementById('inbox-badge').textContent = '0';
+      renderOfflineInbox();
+      showToast('Offline Inbox cleared', 'info');
+    }
+
+    // ==========================================
+    // GEMINI API INTEGRATION (With Backoff)
+    // ==========================================
+    async function callGeminiBot(userMessage, isOfflineContext = false) {
+      const apiKey = ""; // Provided automatically by runtime environment
+      const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+
+      const sender = document.getElementById('sim-sender-select').value;
+      const systemInstruction = isOfflineContext
+        ? `You are Immmhenz Bot, an intelligent personal WhatsApp/Telegram assistant acting while the owner is OFFLINE.
+           Owner's away reason: "${state.awayReason}".
+           Owner's estimated return time: "${state.returnTime}".
+           Sender: "${sender}".
+           Acknowledge their message politely on behalf of the owner, answer any general question concisely if helpful, let them know their message has been logged in the priority Offline Inbox, and keep the response concise (2-4 sentences max) formatted cleanly for chat.`
+        : `You are Immmhenz Bot (v4.2-MD), a fast, witty, and capable multi-platform WhatsApp automation bot inspired by EmmyHenz Bot.
+           Respond concisely in a sleek chat style. Keep answers crisp, helpful, and under 120 words.`;
+
+      const payload = {
+        contents: [{ parts: [{ text: userMessage }] }],
+        systemInstruction: { parts: [{ text: systemInstruction }] }
+      };
+
+      const delays = [1000, 2000, 4000];
+      for (let attempt = 0; attempt <= delays.length; attempt++) {
+        try {
+          const response = await fetch(apiUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+
+          if (!response.ok) {
+            throw new Error(`HTTP ${response.status}`);
+          }
+
+          const result = await response.json();
+          const replyText = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+          if (replyText) {
+            return replyText.trim();
+          }
+          throw new Error('Empty candidate response');
+        } catch (err) {
+          if (attempt < delays.length) {
+            await new Promise(res => setTimeout(res, delays[attempt]));
+          } else {
+            // Graceful fallback if offline or API unreachable
+            return isOfflineContext
+              ? formatAwayTemplate()
+              : "Immmhenz AI Engine processed your request locally: All systems nominal! Try `.menu` or `.ping` to inspect active modules.";
+          }
+        }
+      }
+    }
+
+    // ==========================================
+    // BUILT-IN BOT COMMANDS & CHAT HANDLER
+    // ==========================================
+    function escapeHtml(str) {
+      const div = document.createElement('div');
+      div.textContent = str;
+      return div.innerHTML;
+    }
+
+    function formatChatMarkdown(text) {
+      let safe = escapeHtml(text);
+      safe = safe.replace(/\*\*(.*?)\*\*/g, '<strong class="text-white font-semibold">$1</strong>');
+      safe = safe.replace(/`([^`]+)`/g, '<code class="px-1.5 py-0.5 rounded bg-cyber-900 text-emerald-400 font-mono text-xs">$1</code>');
+      safe = safe.replace(/\n/g, '<br>');
+      return safe;
+    }
+
+    function appendMessage({ role, senderName, text, badge = null, isOfflineReply = false }) {
+      const container = document.getElementById('chat-messages');
+      const time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      const wrapper = document.createElement('div');
+
+      if (role === 'user') {
+        wrapper.className = 'flex items-end justify-end gap-2.5 self-end max-w-[85%]';
+        wrapper.innerHTML = `
+          <div class="bg-emerald-600/25 border border-emerald-500/35 rounded-2xl rounded-tr-sm px-3.5 py-2.5 text-sm text-slate-100 shadow-md">
+            <div class="flex items-center justify-end gap-2 mb-1">
+              <span class="text-[10px] font-mono text-emerald-300/70">${time}</span>
+              <span class="text-xs font-semibold text-emerald-300">${escapeHtml(senderName)}</span>
+            </div>
+            <p class="leading-relaxed">${escapeHtml(text)}</p>
+          </div>
+        `;
+      } else {
+        const borderStyle = isOfflineReply
+          ? 'bg-amber-500/10 border-amber-500/40'
+          : 'bg-cyber-800 border-slate-700/80';
+        const iconBg = isOfflineReply
+          ? 'bg-amber-500/20 border-amber-500/30 text-amber-400'
+          : 'bg-emerald-500/20 border-emerald-500/30 text-emerald-400';
+        const titleColor = isOfflineReply ? 'text-amber-400' : 'text-emerald-400';
+
+        wrapper.className = 'flex items-start gap-2.5 max-w-[88%]';
+        wrapper.innerHTML = `
+          <div class="w-7 h-7 rounded-lg ${iconBg} border flex items-center justify-center shrink-0 mt-0.5">
+            <i data-lucide="${isOfflineReply ? 'moon' : 'bot'}" class="w-4 h-4"></i>
+          </div>
+          <div class="${borderStyle} border rounded-2xl rounded-tl-sm px-3.5 py-2.5 text-sm text-slate-200 shadow-md">
+            <div class="flex flex-wrap items-center gap-2 mb-1">
+              <span class="text-xs font-bold ${titleColor}">${escapeHtml(senderName)}</span>
+              ${badge ? `<span class="px-1.5 py-0.2 rounded text-[9px] font-mono uppercase bg-slate-900/90 text-amber-300 border border-amber-500/30">${escapeHtml(badge)}</span>` : ''}
+              <span class="text-[10px] font-mono text-slate-500">${time}</span>
+            </div>
+            <div class="leading-relaxed">${formatChatMarkdown(text)}</div>
+          </div>
+        `;
+      }
+
+      container.appendChild(wrapper);
+      lucide.createIcons();
+      container.scrollTop = container.scrollHeight;
+    }
+
+    function showTypingIndicator() {
+      const container = document.getElementById('chat-messages');
+      const el = document.createElement('div');
+      el.id = 'typing-indicator';
+      el.className = 'flex items-center gap-2 text-xs text-slate-400 font-mono pl-9';
+      el.innerHTML = `
+        <span class="inline-flex gap-1">
+          <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-bounce"></span>
+          <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-bounce" style="animation-delay: 0.15s"></span>
+          <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-bounce" style="animation-delay: 0.3s"></span>
+        </span>
+        <span>Immmhenz is composing...</span>
+      `;
+      container.appendChild(el);
+      container.scrollTop = container.scrollHeight;
+    }
+
+    function removeTypingIndicator() {
+      const el = document.getElementById('typing-indicator');
+      if (el) el.remove();
+    }
+
+    function handleBuiltInCommand(rawText) {
+      const lower = rawText.toLowerCase().trim();
+
+      if (lower === '.menu' || lower === '!menu' || lower === '/menu') {
+        const activeList = state.plugins.filter(p => p.enabled).map(p => `• \`${p.name}\``).join('\n');
+        return `╭──「 **IMMMHENZ BOT v4.2-MD** 」
+│ ✦ **Status:** ${state.ownerStatus.toUpperCase()}
+│ ✦ **Offline Shield:** ${state.ownerStatus === 'offline' ? 'ACTIVE' : 'STANDBY'}
+│ ✦ **Prefix:** \`.\` or \`!\`
+╰───────────────
+
+**Core Commands:**
+• \`.ping\` — Check latency & node health
+• \`.offline\` — Inspect away schedule
+• \`.pair <number>\` — Generate MD session code
+• \`.vv\` — Anti-ViewOnce media extractor
+• \`.ai <prompt>\` — Ask Gemini AI directly
+
+**Active Modules:**
+${activeList}`;
+      }
+
+      if (lower === '.ping' || lower === '!ping') {
+        const ms = Math.floor(Math.random() * 24) + 14;
+        return `⚡ **Immmhenz Pong!**\n• **Response Latency:** \`${ms}ms\`\n• **RAM Usage:** \`142MB / 512MB\`\n• **Offline Auto-Reply:** \`${state.ownerStatus === 'offline' ? 'ENGAGED' : 'READY'}\``;
+      }
+
+      if (lower === '.offline' || lower === '!offline') {
+        return `🌙 **Offline Auto-Reply Status**\n• **Current Mode:** \`${state.ownerStatus.toUpperCase()}\`\n• **Reason:** ${state.awayReason}\n• **Est. Return:** ${state.returnTime}\n• **Strategy:** \`${state.replyMode.toUpperCase()}\``;
+      }
+
+      if (lower.startsWith('.pair')) {
+        const arg = rawText.replace(/^\.pair\s*/i, '').trim() || '256772891022';
+        document.getElementById('pair-phone-input').value = arg;
+        generatePairCode();
+        const latestCode = document.getElementById('pair-code-display').textContent;
+        return `🔑 **Immmhenz Multi-Device Pairing**\n• **Target:** \`+${arg.replace(/\D/g, '')}\`\n• **Pair Code:** \`${latestCode}\`\n_Enter this 8-character code in Linked Devices within 60 seconds._`;
+      }
+
+      if (lower === '.vv' || lower === '!vv') {
+        return `👁️ **Anti-ViewOnce Bypass Ready**\nReply to any ViewOnce photo or video with \`.vv\` and Immmhenz will decrypt and save it privately to your DM.`;
+      }
+
+      return null;
+    }
+
+    async function handleChatSubmit(e) {
+      e.preventDefault();
+      const input = document.getElementById('chat-input');
+      const message = input.value.trim();
+      if (!message) return;
+
+      const sender = document.getElementById('sim-sender-select').value;
+      input.value = '';
+
+      // 1. Render incoming message
+      appendMessage({
+        role: 'user',
+        senderName: sender,
+        text: message
+      });
+
+      addLog('MSG_IN', `From [${sender}]: "${message}"`, 'text-slate-300');
+
+      // 2. Check if it's a direct bot command first
+      const commandOutput = handleBuiltInCommand(message);
+      if (commandOutput) {
+        appendMessage({
+          role: 'bot',
+          senderName: 'Immmhenz Bot',
+          badge: 'CMD',
+          text: commandOutput
+        });
+        addLog('CMD_EXEC', `Executed command "${message.split(' ')[0]}" for ${sender}`, 'text-sky-400');
+        return;
+      }
+
+      // 3. Check if OFFLINE AUTO-REPLY MODE is active
+      if (state.ownerStatus === 'offline') {
+        const preventSpam = document.getElementById('cooldown-toggle').checked;
+        const alreadyReplied = state.repliedSendersInSession.has(sender);
+
+        showTypingIndicator();
+
+        let finalReply = '';
+        if (state.replyMode === 'template') {
+          await new Promise(r => setTimeout(r, 450));
+          finalReply = formatAwayTemplate();
+        } else if (state.replyMode === 'ai_only') {
+          finalReply = await callGeminiBot(message, true);
+        } else {
+          // Hybrid: Custom Away Notice + Smart AI Context Reply
+          const aiNote = await callGeminiBot(message, true);
+          finalReply = `${formatAwayTemplate()}\n\n🤖 **AI Assistant Note:**\n${aiNote}`;
+        }
+
+        removeTypingIndicator();
+
+        if (preventSpam && alreadyReplied) {
+          const followUpText = `📥 *Message logged to Owner's Offline Inbox.* (Away notice already sent earlier in this session; owner will review upon return around **${state.returnTime}**).`;
+          appendMessage({
+            role: 'bot',
+            senderName: 'Immmhenz Offline Shield',
+            badge: 'LOGGED',
+            text: followUpText,
+            isOfflineReply: true
+          });
+          logToOfflineInbox(sender, message, followUpText);
+          addLog('OFFLINE_LOG', `Logged follow-up from ${sender} (Anti-spam active)`, 'text-amber-300');
+        } else {
+          state.repliedSendersInSession.add(sender);
+          appendMessage({
+            role: 'bot',
+            senderName: 'Immmhenz Offline Shield',
+            badge: 'AUTO-REPLY',
+            text: finalReply,
+            isOfflineReply: true
+          });
+          logToOfflineInbox(sender, message, finalReply);
+          addLog('AUTO_REPLY', `Dispatched offline auto-reply to ${sender}`, 'text-amber-400');
+        }
+        return;
+      }
+
+      // 4. Standard ONLINE mode -> Gemini AI conversational response
+      const aiEnabled = state.plugins.find(p => p.id === 'ai_chat')?.enabled;
+      if (!aiEnabled) {
+        appendMessage({
+          role: 'bot',
+          senderName: 'Immmhenz Bot',
+          text: '⚠️ **Gemini AI Assistant** plugin is currently disabled. Enable it in the Live Bot Components panel or use `.menu`.'
+        });
+        return;
+      }
+
+      showTypingIndicator();
+      const cleanPrompt = message.replace(/^\.ai\s*/i, '');
+      const aiReply = await callGeminiBot(cleanPrompt, false);
+      removeTypingIndicator();
+
+      appendMessage({
+        role: 'bot',
+        senderName: 'Immmhenz AI',
+        badge: 'GEMINI',
+        text: aiReply
+      });
+      addLog('AI_REPLY', `Responded to ${sender} via Gemini Flash`, 'text-emerald-400');
+    }
+
+    function sendQuickPrompt(text) {
+      const input = document.getElementById('chat-input');
+      input.value = text;
+      document.getElementById('chat-form').dispatchEvent(new Event('submit'));
+    }
+
+    function clearChat() {
+      const container = document.getElementById('chat-messages');
+      container.innerHTML = '';
+      appendMessage({
+        role: 'bot',
+        senderName: 'Immmhenz System',
+        text: 'Chat buffer cleared. Ready for new commands or Offline Auto-Reply testing.'
+      });
+    }
+  </script>
+
+  <script>
+  (() => {
+    const $ = id => document.getElementById(id);
+    const cleanBase = value => String(value || '').trim().replace(/\/+$/, '');
+    let apiBase = cleanBase(localStorage.getItem('imrania_bot_api_url') || '');
+    let apiToken = localStorage.getItem('imrania_bot_api_token') || '';
+    let socket = null;
+    let realStatus = 'disconnected';
+    let lastPairCode = '';
+    if ($('bot-backend-url')) $('bot-backend-url').value = apiBase;
+    if ($('bot-access-token')) $('bot-access-token').value = apiToken;
+    function realLog(tag, msg, color='text-slate-300') {
+      if (typeof addLog === 'function') addLog(tag, msg, color);
+    }
+    function authHeaders(json=true) {
+      const h = { 'x-bot-token': apiToken };
+      if (json) h['Content-Type'] = 'application/json';
+      return h;
+    }
+    async function apiFetch(path, options={}) {
+      if (!apiBase || !apiToken) throw new Error('Save your backend URL and access token first.');
+      return fetch(apiBase + path, { ...options, headers: { ...authHeaders(), ...(options.headers || {}) } });
+    }
+    function setRealStatus(status, detail='') {
+      realStatus = status;
+      const connected = status === 'connected';
+      const label = connected ? 'Connected (WhatsApp)' : status === 'connecting' ? 'Connecting…' : status === 'qr' ? 'Scan QR to link' : status === 'pairing' ? 'Pairing code requested' : 'Not connected';
+      if ($('kpi-session-state')) $('kpi-session-state').textContent = label;
+      if ($('header-status-dot')) $('header-status-dot').className = 'absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 rounded-full border-2 border-cyber-900 transition-colors ' + (connected ? 'bg-emerald-400' : 'bg-amber-400');
+      if ($('system-logs') && detail) realLog('WHATSAPP', detail, connected ? 'text-emerald-400' : 'text-amber-300');
+    }
+    function showQr(qr) {
+      if (!qr) return;
+      let panel = $('real-qr-panel');
+      if (!panel) {
+        panel = document.createElement('div'); panel.id='real-qr-panel';
+        panel.className='glass-panel rounded-2xl p-4 border border-emerald-500/30 space-y-2';
+        const linker = document.querySelector('input#pair-phone-input')?.closest('.glass-panel');
+        if (linker) linker.appendChild(panel);
+      }
+      panel.innerHTML = '<h4 class="text-sm font-bold text-emerald-300">Scan with WhatsApp → Linked Devices</h4><img alt="WhatsApp link QR code" class="mx-auto bg-white p-2 rounded-xl max-w-[240px]" src="'+qr+'"><p class="text-xs text-slate-400 text-center">Keep this page private. QR expires; request a new one if needed.</p>';
+    }
+    function attachSocketEvents(s) {
+      s.on('connect', async () => {
+        realLog('SERVER', 'Dashboard connected to remote bot backend.', 'text-emerald-400');
+        try { const r=await apiFetch('/api/status',{headers:{}}); const d=await r.json(); setRealStatus(d.status || 'disconnected', d.phone ? 'Linked number: '+d.phone : ''); if (d.ownerStatus) setOwnerStatus(d.ownerStatus); if (d.qr) showQr(d.qr); } catch(e) { showToast(e.message,'warning'); }
+      });
+      s.on('connect_error', e => { setRealStatus('disconnected'); realLog('SERVER', 'Backend connection failed: '+e.message, 'text-rose-400'); });
+      s.on('status', d => setRealStatus(d.status, d.message || ''));
+      s.on('qr', d => showQr(d.qr));
+      s.on('pairing-code', d => { lastPairCode=d.code; if ($('pair-code-display')) $('pair-code-display').textContent=d.code; showToast('WhatsApp pairing code received. Enter it in Linked Devices.','success'); realLog('PAIRING','WhatsApp issued a pairing code.','text-emerald-400'); });
+      s.on('incoming-message', d => { const sender=d.pushName || d.from; appendMessage({role:'user',senderName:sender,text:d.text}); realLog('MSG_IN','WhatsApp message received from '+sender,'text-slate-300'); });
+      s.on('bot-reply', d => { appendMessage({role:'bot',senderName:'Immmhenz Bot',badge:'WHATSAPP AUTO-REPLY',text:d.text,isOfflineReply:!!d.offline}); realLog('AUTO_REPLY','Reply sent to '+d.to,'text-emerald-400'); const n=Number(($('kpi-autoreply-count')||{}).textContent||0)+1; if ($('kpi-autoreply-count')) $('kpi-autoreply-count').textContent=n; });
+      s.on('bot-error', d => { showToast(d.message || 'Bot error','warning'); realLog('ERROR',d.message || 'Unknown error','text-rose-400'); });
+    }
+    function connectBackend() {
+      if (socket) { socket.disconnect(); socket=null; }
+      if (!apiBase || !apiToken) { setRealStatus('disconnected','Enter the backend URL and access token to connect.'); return; }
+      const script=document.createElement('script');
+      script.src=apiBase+'/socket.io/socket.io.js';
+      script.onload=()=>{ if (typeof window.io !== 'function') return showToast('Could not load Socket.IO from backend.','warning'); socket=window.io(apiBase,{auth:{token:apiToken},transports:['websocket','polling']}); attachSocketEvents(socket); };
+      script.onerror=()=>showToast('Could not load the backend Socket.IO client. Check the backend URL.','warning');
+      document.head.appendChild(script);
+      apiFetch('/api/status').then(r=>{if(!r.ok)throw new Error('Backend returned HTTP '+r.status);return r.json();}).then(d=>{setRealStatus(d.status||'disconnected',d.phone?'Linked number: '+d.phone:'Backend reachable.');if(d.qr)showQr(d.qr);}).catch(e=>{setRealStatus('disconnected');showToast(e.message,'warning');});
+    }
+    window.saveBotBackendSettings = function() {
+      const url=cleanBase($('bot-backend-url')?.value); const token=String($('bot-access-token')?.value||'').trim();
+      if (!/^https:\/\//i.test(url)) return showToast('Backend URL must start with https://','warning');
+      if (token.length < 24) return showToast('Enter the backend access token (at least 24 characters).','warning');
+      apiBase=url; apiToken=token; localStorage.setItem('imrania_bot_api_url',apiBase); localStorage.setItem('imrania_bot_api_token',apiToken); connectBackend(); showToast('Backend settings saved in this browser.','success');
+    };
+    window.generatePairCode = async function() {
+      const phone=($('pair-phone-input')?.value||'').replace(/\D/g,'');
+      if (phone.length<7) return showToast('Enter your WhatsApp number with country code, digits only.','warning');
+      try { setRealStatus('connecting','Requesting a real WhatsApp pairing code…'); const r=await apiFetch('/api/connect/pair',{method:'POST',body:JSON.stringify({phone})}); const d=await r.json(); if(!r.ok)throw new Error(d.error||'Pairing request failed'); if(d.code){lastPairCode=d.code;$('pair-code-display').textContent=d.code;showToast('Pairing code generated by WhatsApp.','success');} else showToast(d.message||'Pairing started. Wait for the code event.','info'); }
+      catch(e){showToast(e.message,'warning');setRealStatus('disconnected');}
+    };
+    window.copyPairCode = async function() { const code=lastPairCode||$('pair-code-display')?.textContent||''; if(!code||code==='Not linked')return showToast('No real pairing code yet.','warning'); try{await navigator.clipboard.writeText(code);showToast('Pairing code copied.','success');}catch{showToast('Copy is unavailable in this browser.','warning');} };
+    const oldSetOwnerStatus=window.setOwnerStatus;
+    window.setOwnerStatus=function(status){ if(oldSetOwnerStatus)oldSetOwnerStatus(status); apiFetch('/api/settings',{method:'POST',body:JSON.stringify({ownerStatus:status,replyMode:state.replyMode,awayReason:state.awayReason,returnTime:state.returnTime,awayMessage:state.awayMessage,cooldown:!!$('cooldown-toggle')?.checked})}).catch(()=>{}); };
+    const oldSavePreset=window.saveOfflinePreset;
+    window.saveOfflinePreset=async function(){ if(oldSavePreset)oldSavePreset(); try{const r=await apiFetch('/api/settings',{method:'POST',body:JSON.stringify({ownerStatus:state.ownerStatus,replyMode:state.replyMode,awayReason:state.awayReason,returnTime:state.returnTime,awayMessage:state.awayMessage,cooldown:!!$('cooldown-toggle')?.checked})});if(!r.ok)throw new Error('Save failed');showToast('Settings saved to the running bot.','success');}catch(e){showToast(e.message,'warning');} };
+    const originalSubmit=window.handleChatSubmit;
+    window.handleChatSubmit=async function(e){if(e)e.preventDefault();const input=$('chat-input'),msg=input.value.trim();if(!msg)return;input.value='';appendMessage({role:'user',senderName:'Local dashboard test',text:msg});if(msg.toLowerCase()==='.ping'){appendMessage({role:'bot',senderName:'Immmhenz',badge:'LOCAL',text:realStatus==='connected'?'WhatsApp socket is connected.':'WhatsApp is not connected yet.'});return;}if(msg.toLowerCase()==='.menu'){appendMessage({role:'bot',senderName:'Immmhenz',badge:'LOCAL',text:'Real WhatsApp automation starts after linking your account. Test by messaging your WhatsApp from another number.'});return;}if(originalSubmit)await originalSubmit(e);};
+    if(apiBase&&apiToken)connectBackend();
+  })();
+  </script>
+
+</body>
+</html>

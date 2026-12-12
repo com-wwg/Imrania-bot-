@@ -421,6 +421,13 @@
             <span class="px-2 py-0.5 rounded-md text-[10px] font-mono bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">8-DIGIT PAIR</span>
           </div>
 
+          <div class="rounded-xl border border-sky-500/20 bg-sky-500/5 p-3 space-y-2">
+            <p class="text-xs font-semibold text-sky-300">Backend connection settings</p>
+            <input id="bot-backend-url" type="url" placeholder="https://your-bot-backend.example.com" class="w-full bg-cyber-900 border border-slate-700 rounded-xl px-3 py-2 text-xs font-mono text-white placeholder-slate-500 focus:outline-none focus:border-sky-500" />
+            <input id="bot-access-token" type="password" placeholder="Backend access token" autocomplete="off" class="w-full bg-cyber-900 border border-slate-700 rounded-xl px-3 py-2 text-xs font-mono text-white placeholder-slate-500 focus:outline-none focus:border-sky-500" />
+            <button type="button" onclick="saveBotBackendSettings()" class="px-3 py-2 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/30 text-sky-300 font-semibold text-xs">Save backend connection</button>
+            <p class="text-[11px] text-slate-400">Enter the public URL and access token from your separately deployed Node.js backend.</p>
+          </div>
           <div class="flex flex-col sm:flex-row gap-2">
             <input
               id="pair-phone-input"
@@ -1106,135 +1113,91 @@ ${activeList}`;
     }
   </script>
 
-  <script src="/socket.io/socket.io.js"></script>
   <script>
   (() => {
-    const socket = io();
+    const $ = id => document.getElementById(id);
+    const cleanBase = value => String(value || '').trim().replace(/\/+$/, '');
+    let apiBase = cleanBase(localStorage.getItem('imrania_bot_api_url') || '');
+    let apiToken = localStorage.getItem('imrania_bot_api_token') || '';
+    let socket = null;
     let realStatus = 'disconnected';
     let lastPairCode = '';
-    const $ = id => document.getElementById(id);
+    if ($('bot-backend-url')) $('bot-backend-url').value = apiBase;
+    if ($('bot-access-token')) $('bot-access-token').value = apiToken;
     function realLog(tag, msg, color='text-slate-300') {
       if (typeof addLog === 'function') addLog(tag, msg, color);
+    }
+    function authHeaders(json=true) {
+      const h = { 'x-bot-token': apiToken };
+      if (json) h['Content-Type'] = 'application/json';
+      return h;
+    }
+    async function apiFetch(path, options={}) {
+      if (!apiBase || !apiToken) throw new Error('Save your backend URL and access token first.');
+      return fetch(apiBase + path, { ...options, headers: { ...authHeaders(), ...(options.headers || {}) } });
     }
     function setRealStatus(status, detail='') {
       realStatus = status;
       const connected = status === 'connected';
-      const label = connected ? 'Connected (WhatsApp)' :
-        status === 'connecting' ? 'Connecting…' :
-        status === 'qr' ? 'Scan QR to link' :
-        status === 'pairing' ? 'Pairing code requested' : 'Not connected';
+      const label = connected ? 'Connected (WhatsApp)' : status === 'connecting' ? 'Connecting…' : status === 'qr' ? 'Scan QR to link' : status === 'pairing' ? 'Pairing code requested' : 'Not connected';
       if ($('kpi-session-state')) $('kpi-session-state').textContent = label;
-      if ($('header-status-dot')) $('header-status-dot').className =
-        'absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 rounded-full border-2 border-cyber-900 transition-colors ' +
-        (connected ? 'bg-emerald-400' : 'bg-amber-400');
+      if ($('header-status-dot')) $('header-status-dot').className = 'absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 rounded-full border-2 border-cyber-900 transition-colors ' + (connected ? 'bg-emerald-400' : 'bg-amber-400');
       if ($('system-logs') && detail) realLog('WHATSAPP', detail, connected ? 'text-emerald-400' : 'text-amber-300');
     }
-    socket.on('connect', () => {
-      realLog('SERVER', 'Dashboard connected to bot server.', 'text-emerald-400');
-      fetch('/api/status').then(r=>r.json()).then(d=>{
-        setRealStatus(d.status || 'disconnected', d.phone ? 'Linked number: '+d.phone : '');
-        if (d.ownerStatus) setOwnerStatus(d.ownerStatus);
-        if (d.qr) showQr(d.qr);
-      }).catch(()=>{});
-    });
-    socket.on('status', d => setRealStatus(d.status, d.message || ''));
-    socket.on('qr', d => showQr(d.qr));
-    socket.on('pairing-code', d => {
-      lastPairCode = d.code;
-      if ($('pair-code-display')) $('pair-code-display').textContent = d.code;
-      showToast('Real WhatsApp pairing code received. Enter it in Linked Devices.', 'success');
-      realLog('PAIRING', 'WhatsApp issued a real pairing code.', 'text-emerald-400');
-    });
-    socket.on('incoming-message', d => {
-      const sender = d.pushName || d.from;
-      appendMessage({role:'user', senderName:sender, text:d.text});
-      realLog('MSG_IN', 'Real WhatsApp message received from '+sender, 'text-slate-300');
-    });
-    socket.on('bot-reply', d => {
-      appendMessage({role:'bot', senderName:'Immmhenz Bot', badge:'WHATSAPP AUTO-REPLY', text:d.text, isOfflineReply:!!d.offline});
-      realLog('AUTO_REPLY', 'Reply sent to '+d.to, 'text-emerald-400');
-      const n = Number(($('kpi-autoreply-count')||{}).textContent || 0) + 1;
-      if ($('kpi-autoreply-count')) $('kpi-autoreply-count').textContent = n;
-    });
-    socket.on('bot-error', d => {
-      showToast(d.message || 'Bot error', 'warning');
-      realLog('ERROR', d.message || 'Unknown error', 'text-rose-400');
-    });
     function showQr(qr) {
       if (!qr) return;
       let panel = $('real-qr-panel');
       if (!panel) {
-        panel = document.createElement('div');
-        panel.id='real-qr-panel';
+        panel = document.createElement('div'); panel.id='real-qr-panel';
         panel.className='glass-panel rounded-2xl p-4 border border-emerald-500/30 space-y-2';
         const linker = document.querySelector('input#pair-phone-input')?.closest('.glass-panel');
         if (linker) linker.appendChild(panel);
       }
       panel.innerHTML = '<h4 class="text-sm font-bold text-emerald-300">Scan with WhatsApp → Linked Devices</h4><img alt="WhatsApp link QR code" class="mx-auto bg-white p-2 rounded-xl max-w-[240px]" src="'+qr+'"><p class="text-xs text-slate-400 text-center">Keep this page private. QR expires; request a new one if needed.</p>';
     }
+    function attachSocketEvents(s) {
+      s.on('connect', async () => {
+        realLog('SERVER', 'Dashboard connected to remote bot backend.', 'text-emerald-400');
+        try { const r=await apiFetch('/api/status',{headers:{}}); const d=await r.json(); setRealStatus(d.status || 'disconnected', d.phone ? 'Linked number: '+d.phone : ''); if (d.ownerStatus) setOwnerStatus(d.ownerStatus); if (d.qr) showQr(d.qr); } catch(e) { showToast(e.message,'warning'); }
+      });
+      s.on('connect_error', e => { setRealStatus('disconnected'); realLog('SERVER', 'Backend connection failed: '+e.message, 'text-rose-400'); });
+      s.on('status', d => setRealStatus(d.status, d.message || ''));
+      s.on('qr', d => showQr(d.qr));
+      s.on('pairing-code', d => { lastPairCode=d.code; if ($('pair-code-display')) $('pair-code-display').textContent=d.code; showToast('WhatsApp pairing code received. Enter it in Linked Devices.','success'); realLog('PAIRING','WhatsApp issued a pairing code.','text-emerald-400'); });
+      s.on('incoming-message', d => { const sender=d.pushName || d.from; appendMessage({role:'user',senderName:sender,text:d.text}); realLog('MSG_IN','WhatsApp message received from '+sender,'text-slate-300'); });
+      s.on('bot-reply', d => { appendMessage({role:'bot',senderName:'Immmhenz Bot',badge:'WHATSAPP AUTO-REPLY',text:d.text,isOfflineReply:!!d.offline}); realLog('AUTO_REPLY','Reply sent to '+d.to,'text-emerald-400'); const n=Number(($('kpi-autoreply-count')||{}).textContent||0)+1; if ($('kpi-autoreply-count')) $('kpi-autoreply-count').textContent=n; });
+      s.on('bot-error', d => { showToast(d.message || 'Bot error','warning'); realLog('ERROR',d.message || 'Unknown error','text-rose-400'); });
+    }
+    function connectBackend() {
+      if (socket) { socket.disconnect(); socket=null; }
+      if (!apiBase || !apiToken) { setRealStatus('disconnected','Enter the backend URL and access token to connect.'); return; }
+      const script=document.createElement('script');
+      script.src=apiBase+'/socket.io/socket.io.js';
+      script.onload=()=>{ if (typeof window.io !== 'function') return showToast('Could not load Socket.IO from backend.','warning'); socket=window.io(apiBase,{auth:{token:apiToken},transports:['websocket','polling']}); attachSocketEvents(socket); };
+      script.onerror=()=>showToast('Could not load the backend Socket.IO client. Check the backend URL.','warning');
+      document.head.appendChild(script);
+      apiFetch('/api/status').then(r=>{if(!r.ok)throw new Error('Backend returned HTTP '+r.status);return r.json();}).then(d=>{setRealStatus(d.status||'disconnected',d.phone?'Linked number: '+d.phone:'Backend reachable.');if(d.qr)showQr(d.qr);}).catch(e=>{setRealStatus('disconnected');showToast(e.message,'warning');});
+    }
+    window.saveBotBackendSettings = function() {
+      const url=cleanBase($('bot-backend-url')?.value); const token=String($('bot-access-token')?.value||'').trim();
+      if (!/^https:\/\//i.test(url)) return showToast('Backend URL must start with https://','warning');
+      if (token.length < 24) return showToast('Enter the backend access token (at least 24 characters).','warning');
+      apiBase=url; apiToken=token; localStorage.setItem('imrania_bot_api_url',apiBase); localStorage.setItem('imrania_bot_api_token',apiToken); connectBackend(); showToast('Backend settings saved in this browser.','success');
+    };
     window.generatePairCode = async function() {
-      const phone = ($('pair-phone-input')?.value || '').replace(/\D/g,'');
-      if (phone.length < 7) return showToast('Enter your WhatsApp number with country code, digits only.', 'warning');
-      try {
-        setRealStatus('connecting', 'Requesting a real WhatsApp pairing code…');
-        const r = await fetch('/api/connect/pair', {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({phone})});
-        const d = await r.json();
-        if (!r.ok) throw new Error(d.error || 'Pairing request failed');
-        if (d.code) {
-          lastPairCode = d.code;
-          $('pair-code-display').textContent = d.code;
-          showToast('Pairing code generated by WhatsApp.', 'success');
-        } else showToast(d.message || 'Pairing started. Wait for the code event.', 'info');
-      } catch(e) { showToast(e.message, 'warning'); setRealStatus('disconnected'); }
+      const phone=($('pair-phone-input')?.value||'').replace(/\D/g,'');
+      if (phone.length<7) return showToast('Enter your WhatsApp number with country code, digits only.','warning');
+      try { setRealStatus('connecting','Requesting a real WhatsApp pairing code…'); const r=await apiFetch('/api/connect/pair',{method:'POST',body:JSON.stringify({phone})}); const d=await r.json(); if(!r.ok)throw new Error(d.error||'Pairing request failed'); if(d.code){lastPairCode=d.code;$('pair-code-display').textContent=d.code;showToast('Pairing code generated by WhatsApp.','success');} else showToast(d.message||'Pairing started. Wait for the code event.','info'); }
+      catch(e){showToast(e.message,'warning');setRealStatus('disconnected');}
     };
-    window.copyPairCode = async function() {
-      const code = lastPairCode || $('pair-code-display')?.textContent || '';
-      if (!code || code === 'Not linked') return showToast('No real pairing code yet.', 'warning');
-      try { await navigator.clipboard.writeText(code); showToast('Pairing code copied.', 'success'); }
-      catch { showToast('Copy is unavailable in this browser.', 'warning'); }
-    };
-    const oldSetOwnerStatus = window.setOwnerStatus;
-    window.setOwnerStatus = function(status) {
-      if (oldSetOwnerStatus) oldSetOwnerStatus(status);
-      fetch('/api/settings', {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({
-        ownerStatus:status, replyMode:state.replyMode, awayReason:state.awayReason,
-        returnTime:state.returnTime, awayMessage:state.awayMessage,
-        cooldown:!!$('cooldown-toggle')?.checked
-      })}).catch(()=>showToast('Could not save server settings.', 'warning'));
-    };
-    const oldSavePreset = window.saveOfflinePreset;
-    window.saveOfflinePreset = async function() {
-      if (oldSavePreset) oldSavePreset();
-      try {
-        const r=await fetch('/api/settings',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({
-          ownerStatus:state.ownerStatus,replyMode:state.replyMode,awayReason:state.awayReason,
-          returnTime:state.returnTime,awayMessage:state.awayMessage,cooldown:!!$('cooldown-toggle')?.checked
-        })});
-        if (!r.ok) throw new Error('Save failed');
-        showToast('Settings saved to the running bot.', 'success');
-      } catch(e) { showToast(e.message, 'warning'); }
-    };
-    // The chat box is a local test console only; real WhatsApp replies are driven by inbound messages.
-    const originalSubmit = window.handleChatSubmit;
-    window.handleChatSubmit = async function(e) {
-      if (e) e.preventDefault();
-      const input=$('chat-input'), msg=input.value.trim();
-      if (!msg) return;
-      input.value='';
-      appendMessage({role:'user',senderName:'Local dashboard test',text:msg});
-      if (msg.toLowerCase()==='.ping') {
-        appendMessage({role:'bot',senderName:'Immmhenz',badge:'LOCAL',text:realStatus==='connected'?'WhatsApp socket is connected.':'WhatsApp is not connected yet.'});
-        return;
-      }
-      if (msg.toLowerCase()==='.menu') {
-        appendMessage({role:'bot',senderName:'Immmhenz',badge:'LOCAL',text:'Real WhatsApp automation is active only after linking your account. Send a message to your WhatsApp from another number to test an actual reply.'});
-        return;
-      }
-      if (originalSubmit) await originalSubmit(e);
-    };
-    fetch('/api/settings').then(r=>r.json()).then(d=>{
-      if (d.ownerStatus && typeof window.setOwnerStatus==='function') window.setOwnerStatus(d.ownerStatus);
-    }).catch(()=>{});
+    window.copyPairCode = async function() { const code=lastPairCode||$('pair-code-display')?.textContent||''; if(!code||code==='Not linked')return showToast('No real pairing code yet.','warning'); try{await navigator.clipboard.writeText(code);showToast('Pairing code copied.','success');}catch{showToast('Copy is unavailable in this browser.','warning');} };
+    const oldSetOwnerStatus=window.setOwnerStatus;
+    window.setOwnerStatus=function(status){ if(oldSetOwnerStatus)oldSetOwnerStatus(status); apiFetch('/api/settings',{method:'POST',body:JSON.stringify({ownerStatus:status,replyMode:state.replyMode,awayReason:state.awayReason,returnTime:state.returnTime,awayMessage:state.awayMessage,cooldown:!!$('cooldown-toggle')?.checked})}).catch(()=>{}); };
+    const oldSavePreset=window.saveOfflinePreset;
+    window.saveOfflinePreset=async function(){ if(oldSavePreset)oldSavePreset(); try{const r=await apiFetch('/api/settings',{method:'POST',body:JSON.stringify({ownerStatus:state.ownerStatus,replyMode:state.replyMode,awayReason:state.awayReason,returnTime:state.returnTime,awayMessage:state.awayMessage,cooldown:!!$('cooldown-toggle')?.checked})});if(!r.ok)throw new Error('Save failed');showToast('Settings saved to the running bot.','success');}catch(e){showToast(e.message,'warning');} };
+    const originalSubmit=window.handleChatSubmit;
+    window.handleChatSubmit=async function(e){if(e)e.preventDefault();const input=$('chat-input'),msg=input.value.trim();if(!msg)return;input.value='';appendMessage({role:'user',senderName:'Local dashboard test',text:msg});if(msg.toLowerCase()==='.ping'){appendMessage({role:'bot',senderName:'Immmhenz',badge:'LOCAL',text:realStatus==='connected'?'WhatsApp socket is connected.':'WhatsApp is not connected yet.'});return;}if(msg.toLowerCase()==='.menu'){appendMessage({role:'bot',senderName:'Immmhenz',badge:'LOCAL',text:'Real WhatsApp automation starts after linking your account. Test by messaging your WhatsApp from another number.'});return;}if(originalSubmit)await originalSubmit(e);};
+    if(apiBase&&apiToken)connectBackend();
   })();
   </script>
 

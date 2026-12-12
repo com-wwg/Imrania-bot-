@@ -3,6 +3,7 @@ import express from 'express';
 import http from 'node:http';
 import path from 'node:path';
 import fs from 'node:fs';
+import { timingSafeEqual } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { Server } from 'socket.io';
 import pino from 'pino';
@@ -12,14 +13,27 @@ import QRCode from 'qrcode';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const app = express();
 const server = http.createServer(app);
-const io = new Server(server);
+const dashboardOrigins = (process.env.DASHBOARD_ORIGINS || '*').split(',').map(v => v.trim()).filter(Boolean);
+const originAllowed = origin => !origin || dashboardOrigins.includes('*') || dashboardOrigins.includes(origin);
+const io = new Server(server, { cors: { origin: dashboardOrigins.includes('*') ? '*' : dashboardOrigins, methods: ['GET', 'POST'] } });
+app.use((req, res, next) => {
+  const origin = req.headers.origin;
+  if (originAllowed(origin) && origin) res.setHeader('Access-Control-Allow-Origin', dashboardOrigins.includes('*') ? '*' : origin);
+  res.setHeader('Vary', 'Origin');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, x-bot-token');
+  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+  if (req.method === 'OPTIONS') return res.sendStatus(204);
+  next();
+});
 app.use(express.json({ limit: '1mb' }));
 app.use(express.static(path.join(__dirname, 'public')));
 
 const PORT = Number(process.env.PORT || 3000);
 const AUTH_DIR = process.env.AUTH_DIR || path.join(__dirname, 'auth_info');
-const SETTINGS_FILE = path.join(__dirname, 'data', 'settings.json');
+const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, 'data');
+const SETTINGS_FILE = path.join(DATA_DIR, 'settings.json');
 fs.mkdirSync(path.dirname(SETTINGS_FILE), { recursive: true });
+fs.mkdirSync(AUTH_DIR, { recursive: true });
 
 const defaults = {
   ownerStatus: 'offline',
@@ -153,6 +167,29 @@ async function startWhatsApp() {
   }
 }
 
+const apiToken = process.env.BOT_API_TOKEN || '';
+if (apiToken.length < 24 || apiToken.toLowerCase().includes('replace_with')) {
+  console.error('BOT_API_TOKEN is missing or too short. Set a random secret of at least 24 characters before deployment.');
+  process.exit(1);
+}
+function requireApiToken(req, res, next) {
+  const supplied = Buffer.from(String(req.headers['x-bot-token'] || ''));
+  const expected = Buffer.from(apiToken);
+  if (supplied.length !== expected.length || !timingSafeEqual(supplied, expected)) {
+    return res.status(401).json({ error: 'Unauthorized: check the backend access token in the dashboard.' });
+  }
+  if (!originAllowed(req.headers.origin)) return res.status(403).json({ error: 'Dashboard origin is not allowed.' });
+  next();
+}
+app.use('/api', requireApiToken);
+io.use((socket, next) => {
+  const supplied = String(socket.handshake.auth?.token || '');
+  if (supplied !== apiToken) return next(new Error('Unauthorized bot dashboard connection.'));
+  const origin = socket.handshake.headers.origin;
+  if (!originAllowed(origin)) return next(new Error('Dashboard origin is not allowed.'));
+  next();
+});
+
 app.get('/api/status', (_req, res) => res.json({
   status: connectionStatus, phone: linkedPhone, qr: latestQr, ownerStatus: settings.ownerStatus
 }));
@@ -193,7 +230,7 @@ io.on('connection', socket => {
 
 server.listen(PORT, '0.0.0.0', () => {
   console.log(`Immmhenz Bot dashboard: http://localhost:${PORT}`);
-  if (process.env.AUTO_CONNECT === 'true' && fs.existsSync(AUTH_DIR)) {
+  if (process.env.AUTO_CONNECT === 'true' && fs.existsSync(path.join(AUTH_DIR, 'creds.json'))) {
     startWhatsApp().catch(e => logger.error(e));
   }
 });

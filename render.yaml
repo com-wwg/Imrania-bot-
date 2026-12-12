@@ -1,0 +1,27 @@
+services:
+  - type: web
+    name: imrania-bot-backend
+    runtime: docker
+    plan: starter
+    healthCheckPath: /health
+    disk:
+      name: imrania-bot-data
+      mountPath: /var/data
+      sizeGB: 1
+    envVars:
+      - key: PORT
+        value: 3000
+      - key: BOT_API_TOKEN
+        generateValue: true
+      - key: DASHBOARD_ORIGINS
+        value: https://ioaq.workers.dev
+      - key: DATA_DIR
+        value: /var/data/data
+      - key: AUTH_DIR
+        value: /var/data/auth_info
+      - key: AUTO_CONNECT
+        value: "true"
+      - key: GEMINI_MODEL
+        value: gemini-2.5-flash
+      - key: LOG_LEVEL
+        value: warn
